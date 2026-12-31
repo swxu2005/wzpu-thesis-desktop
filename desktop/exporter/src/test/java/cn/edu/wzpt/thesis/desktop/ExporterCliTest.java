@@ -52,6 +52,29 @@ class ExporterCliTest {
     }
 
     @Test
+    void exportsViaUtf8StdinJsonWithUnicodePaths(@TempDir Path tempDir) throws IOException {
+        Path workspace = createValidWorkspace(tempDir, true);
+        Path output = tempDir.resolve("中文输出目录").resolve("导出测试论文.docx");
+        ByteArrayOutputStream errBytes = new ByteArrayOutputStream();
+        String payload = new tools.jackson.databind.ObjectMapper().writeValueAsString(java.util.Map.of(
+                "workspace", workspace.toString(),
+                "version", "versions/v1.json",
+                "template", baselineTemplate().toString(),
+                "output", output.toString()
+        ));
+
+        int code = ExporterCli.run(
+                new String[]{"--stdin-json"},
+                new ByteArrayInputStream(payload.getBytes(StandardCharsets.UTF_8)),
+                new PrintStream(errBytes, true, StandardCharsets.UTF_8)
+        );
+
+        assertThat(code).isEqualTo(0);
+        assertThat(errBytes.toString(StandardCharsets.UTF_8)).isBlank();
+        assertThat(output).isRegularFile();
+    }
+
+    @Test
     void returnsExitCode2WithStructuredValidationErrorsWhenAssetMissing(@TempDir Path tempDir) throws IOException {
         Path workspace = createValidWorkspace(tempDir, false);
         Path output = tempDir.resolve("missing-asset.docx");

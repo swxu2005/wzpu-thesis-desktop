@@ -1,6 +1,6 @@
 use crate::config::ResolvedExporter;
-use serde::Deserialize;
-use std::io::Read;
+use serde::{Deserialize, Serialize};
+use std::io::{Read, Write};
 use std::path::Path;
 use std::process::{Command, Stdio};
 use std::thread;
@@ -11,6 +11,14 @@ use std::os::windows::process::CommandExt;
 
 #[cfg(target_os = "windows")]
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+
+#[derive(Debug, Serialize)]
+struct CliExportRequest<'a> {
+    workspace: &'a str,
+    version: &'a str,
+    template: &'a str,
+    output: &'a str,
+}
 
 #[derive(Debug, Deserialize)]
 struct CliErrorPayload {
@@ -28,20 +36,33 @@ pub fn run_exporter(
     template_path: &Path,
     output_path: &Path,
 ) -> Result<(), String> {
+    let jar_dir = exporter
+        .jar_path
+        .parent()
+        .ok_or_else(|| format!("无法定位导出器目录：{}", exporter.jar_path.display()))?;
+    let jar_name = exporter
+        .jar_path
+        .file_name()
+        .ok_or_else(|| format!("无效的导出器文件名：{}", exporter.jar_path.display()))?;
+
+    let payload = serde_json::to_vec(&CliExportRequest {
+        workspace: &workspace_dir.to_string_lossy(),
+        version: version_rel,
+        template: &template_path.to_string_lossy(),
+        output: &output_path.to_string_lossy(),
+    })
+    .map_err(|err| format!("构造导出参数失败：{err}"))?;
+
+    // Pass only pure-ASCII arguments to java.exe and send all Unicode paths over UTF-8 stdin,
+    // avoiding Windows ANSI codepage (CP_ACP) mangling of Chinese filenames in java.exe argv.
     let mut cmd = Command::new(&exporter.java_bin);
-    cmd.arg("-Djava.awt.headless=true")
+    cmd.current_dir(jar_dir)
+        .arg("-Djava.awt.headless=true")
         .arg("-Dfile.encoding=UTF-8")
         .arg("-jar")
-        .arg(&exporter.jar_path)
-        .arg("--workspace")
-        .arg(workspace_dir)
-        .arg("--version")
-        .arg(version_rel)
-        .arg("--template")
-        .arg(template_path)
-        .arg("--output")
-        .arg(output_path)
-        .stdin(Stdio::null())
+        .arg(jar_name)
+        .arg("--stdin-json")
+        .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
 
@@ -51,6 +72,12 @@ pub fn run_exporter(
     let mut child = cmd
         .spawn()
         .map_err(|err| format!("无法启动 DOCX 导出程序（{}）：{err}", exporter.java_bin.display()))?;
+
+    if let Some(mut stdin) = child.stdin.take() {
+        stdin
+            .write_all(&payload)
+            .map_err(|err| format!("传递导出参数失败：{err}"))?;
+    }
 
     // Drain stdout/stderr on background threads so large output never deadlocks pipe buffers.
     let stdout_pipe = child.stdout.take();

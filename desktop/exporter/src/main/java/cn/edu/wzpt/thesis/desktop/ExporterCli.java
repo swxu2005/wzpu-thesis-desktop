@@ -9,6 +9,7 @@ import tools.jackson.core.JacksonException;
 import tools.jackson.databind.ObjectMapper;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.PrintStream;
 import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;
@@ -38,12 +39,16 @@ public final class ExporterCli {
     private ExporterCli() {}
 
     public static void main(String[] args) {
-        System.exit(run(args, System.err));
+        System.exit(run(args, System.in, System.err));
     }
 
     static int run(String[] args, PrintStream err) {
+        return run(args, InputStream.nullInputStream(), err);
+    }
+
+    static int run(String[] args, InputStream in, PrintStream err) {
         try {
-            CliOptions options = parseArgs(args);
+            CliOptions options = parseArgs(args, in);
             export(options);
             return EXIT_OK;
         } catch (ThesisValidationException exception) {
@@ -189,9 +194,24 @@ public final class ExporterCli {
         }
     }
 
-    private static CliOptions parseArgs(String[] args) {
+    private static CliOptions parseArgs(String[] args, InputStream in) throws IOException {
         if (args == null || args.length == 0) {
-            throw new IllegalArgumentException("缺少命令行参数，需要 --workspace --version --template --output");
+            throw new IllegalArgumentException("缺少命令行参数，需要 --stdin-json 或 --workspace --version --template --output");
+        }
+        if (args.length == 1 && "--stdin-json".equals(args[0])) {
+            String raw = new String(in.readAllBytes(), StandardCharsets.UTF_8);
+            if (raw.isBlank()) {
+                throw new IllegalArgumentException("标准输入缺少导出参数 JSON");
+            }
+            CliRequest req = JSON.readValue(raw, CliRequest.class);
+            if (req == null) {
+                throw new IllegalArgumentException("导出参数 JSON 不能为空");
+            }
+            String workspace = requireValue(req.workspace(), "workspace");
+            String version = requireValue(req.version(), "version");
+            String template = requireValue(req.template(), "template");
+            String output = requireValue(req.output(), "output");
+            return new CliOptions(Path.of(workspace), version, Path.of(template), Path.of(output));
         }
         Map<String, String> values = new LinkedHashMap<>();
         for (int index = 0; index < args.length; index++) {
@@ -201,17 +221,16 @@ public final class ExporterCli {
             }
             values.put(flag, args[++index]);
         }
-        String workspace = requireOption(values, "--workspace");
-        String version = requireOption(values, "--version");
-        String template = requireOption(values, "--template");
-        String output = requireOption(values, "--output");
+        String workspace = requireValue(values.get("--workspace"), "--workspace");
+        String version = requireValue(values.get("--version"), "--version");
+        String template = requireValue(values.get("--template"), "--template");
+        String output = requireValue(values.get("--output"), "--output");
         return new CliOptions(Path.of(workspace), version, Path.of(template), Path.of(output));
     }
 
-    private static String requireOption(Map<String, String> values, String flag) {
-        String value = values.get(flag);
+    private static String requireValue(String value, String name) {
         if (value == null || value.isBlank()) {
-            throw new IllegalArgumentException("缺少必要参数：" + flag);
+            throw new IllegalArgumentException("缺少必要参数：" + name);
         }
         return value;
     }
@@ -230,6 +249,8 @@ public final class ExporterCli {
     }
 
     private record CliOptions(Path workspace, String version, Path template, Path output) {}
+
+    private record CliRequest(String workspace, String version, String template, String output) {}
 
     private record WorkspaceManifest(Map<String, WorkspaceAsset> assets) {}
 
