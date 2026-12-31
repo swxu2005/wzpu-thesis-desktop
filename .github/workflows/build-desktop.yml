@@ -1,0 +1,123 @@
+name: Build Desktop App
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "选择要构建的平台"
+        required: true
+        default: "windows"
+        type: choice
+        options:
+          - windows
+          - all
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: desktop/src-tauri -> target
+
+      - name: Install & test editor-core
+        shell: pwsh
+        run: |
+          npm --prefix common/editor-core install --no-audit --no-fund
+          npm --prefix common/editor-core test
+
+      - name: Install desktop frontend dependencies
+        shell: pwsh
+        run: npm --prefix desktop/frontend install --no-audit --no-fund
+
+      - name: Build Windows runtime, installer & portable ZIP
+        shell: pwsh
+        run: ./desktop/scripts/build-windows.ps1
+
+      - name: Run Rust unit & end-to-end export tests on Windows
+        shell: pwsh
+        run: cargo test --manifest-path desktop/src-tauri/Cargo.toml
+
+      - name: Upload Windows Portable ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: WZPU-Thesis-Editor-win-x64-portable
+          path: desktop/src-tauri/target/release/bundle/portable/WZPU-Thesis-Editor-win-x64-portable.zip
+          if-no-files-found: error
+
+      - name: Upload Windows NSIS Installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: WZPU-Thesis-Editor-win-x64-installer
+          path: desktop/src-tauri/target/release/bundle/nsis/*.exe
+          if-no-files-found: error
+
+  build-macos:
+    if: ${{ inputs.target == 'all' }}
+    runs-on: macos-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: desktop/src-tauri -> target
+
+      - name: Install & test editor-core
+        run: |
+          npm --prefix common/editor-core install --no-audit --no-fund
+          npm --prefix common/editor-core test
+
+      - name: Install desktop frontend dependencies
+        run: npm --prefix desktop/frontend install --no-audit --no-fund
+
+      - name: Build macOS app bundle
+        run: |
+          chmod +x desktop/scripts/build-runtime.sh desktop/scripts/build-macos.sh
+          ./desktop/scripts/build-macos.sh --bundles app
+          cargo test --manifest-path desktop/src-tauri/Cargo.toml
+          ditto -c -k --sequesterRsrc --keepParent \
+            "desktop/src-tauri/target/release/bundle/macos/毕业设计文档编辑器.app" \
+            "desktop/src-tauri/target/release/bundle/macos/WZPU-Thesis-Editor-macos-arm64.zip"
+
+      - name: Upload macOS App Bundle ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: WZPU-Thesis-Editor-macos-arm64
+          path: desktop/src-tauri/target/release/bundle/macos/WZPU-Thesis-Editor-macos-arm64.zip
+          if-no-files-found: error

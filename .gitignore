@@ -1,0 +1,8 @@
+.DS_Store
+target/
+node_modules/
+dist/
+/desktop/resources/runtime/
+/desktop/resources/templates/*.docx
+/desktop/src-tauri/target/
+/desktop/src-tauri/gen/

@@ -1,0 +1,16 @@
+{
+  "configVersion": 1,
+  "defaultTemplateId": "ai_v5",
+  "templates": [
+    {
+      "id": "ai_v5",
+      "name": "人工智能学院毕业设计文档模板（v5）",
+      "path": "templates/人工智能学院毕业设计文档_模板_工程化_v5.docx"
+    }
+  ],
+  "exporter": {
+    "jreDir": "runtime/jre",
+    "jarPath": "runtime/thesis-exporter.jar",
+    "timeoutSeconds": 60
+  }
+}

@@ -1,0 +1,239 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://wzpt.edu.cn/schemas/thesis-v2.schema.json",
+  "title": "毕业设计文档（阶段二）",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "metadata", "frontMatter", "body", "backMatter", "assets"],
+  "properties": {
+    "schemaVersion": { "const": 2 },
+    "metadata": { "$ref": "#/$defs/metadata" },
+    "frontMatter": { "$ref": "#/$defs/frontMatter" },
+    "body": { "$ref": "#/$defs/richTextDocument" },
+    "backMatter": { "$ref": "#/$defs/backMatter" },
+    "assets": { "type": "array", "items": { "$ref": "#/$defs/asset" } }
+  },
+  "$defs": {
+    "metadata": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["title", "students", "className", "major", "advisor", "submission"],
+      "properties": {
+        "title": { "type": "string", "minLength": 1 },
+        "students": {
+          "type": "array", "minItems": 1, "maxItems": 2,
+          "items": {
+            "type": "object", "additionalProperties": false,
+            "required": ["name", "studentId"],
+            "properties": {
+              "name": { "type": "string", "minLength": 1 },
+              "studentId": { "type": "string", "minLength": 1 }
+            }
+          }
+        },
+        "className": { "type": "string", "minLength": 1 },
+        "major": { "type": "string", "minLength": 1 },
+        "advisor": {
+          "type": "object", "additionalProperties": false,
+          "required": ["name", "title"],
+          "properties": {
+            "name": { "type": "string", "minLength": 1 },
+            "title": { "type": "string", "minLength": 1 }
+          }
+        },
+        "submission": {
+          "type": "object", "additionalProperties": false,
+          "required": ["year", "month"],
+          "properties": {
+            "year": { "type": "integer", "minimum": 2000 },
+            "month": { "type": "integer", "minimum": 1, "maximum": 12 }
+          }
+        }
+      }
+    },
+    "frontMatter": {
+      "type": "object", "additionalProperties": false,
+      "required": ["foreword", "abstractText", "keywords"],
+      "properties": {
+        "foreword": { "$ref": "#/$defs/textDocument" },
+        "abstractText": { "$ref": "#/$defs/textDocument" },
+        "keywords": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } }
+      }
+    },
+    "backMatter": {
+      "type": "object", "additionalProperties": false,
+      "required": ["acknowledgements", "references"],
+      "properties": {
+        "acknowledgements": { "$ref": "#/$defs/textDocument" },
+        "references": { "type": "array", "items": { "$ref": "#/$defs/reference" } }
+      }
+    },
+    "asset": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "fileName", "mediaType", "dataBase64"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_]{1,39}$" },
+        "fileName": { "type": "string", "minLength": 1 },
+        "mediaType": { "enum": ["image/png", "image/jpeg"] },
+        "dataBase64": { "type": "string", "minLength": 1 }
+      }
+    },
+    "reference": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "type", "authors", "title"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^ref_[A-Za-z0-9_]{1,35}$" },
+        "type": { "enum": ["M", "C", "N", "J", "D", "R", "S", "P"] },
+        "authors": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
+        "title": { "type": "string", "minLength": 1 },
+        "source": { "type": ["string", "null"] },
+        "place": { "type": ["string", "null"] },
+        "publisher": { "type": ["string", "null"] },
+        "year": { "type": ["integer", "null"] },
+        "volume": { "type": ["string", "null"] },
+        "issue": { "type": ["string", "null"] },
+        "pages": { "type": ["string", "null"] }
+      }
+    },
+    "richTextDocument": {
+      "type": "object", "additionalProperties": false,
+      "required": ["type", "content"],
+      "properties": {
+        "type": { "const": "doc" },
+        "content": { "type": "array", "items": { "$ref": "#/$defs/blockNode" } }
+      }
+    },
+    "textDocument": {
+      "type": "object", "additionalProperties": false,
+      "required": ["type", "content"],
+      "properties": {
+        "type": { "const": "doc" },
+        "content": { "type": "array", "items": { "$ref": "#/$defs/paragraph" } }
+      }
+    },
+    "blockNode": {
+      "oneOf": [
+        { "$ref": "#/$defs/heading" },
+        { "$ref": "#/$defs/paragraph" },
+        { "$ref": "#/$defs/figure" },
+        { "$ref": "#/$defs/table" }
+      ]
+    },
+    "heading": {
+      "type": "object", "additionalProperties": false,
+      "required": ["type", "attrs", "content"],
+      "properties": {
+        "type": { "const": "heading" },
+        "attrs": {
+          "type": "object", "additionalProperties": false,
+          "required": ["id", "level"],
+          "properties": {
+            "id": { "type": "string", "pattern": "^sec_[A-Za-z0-9_]{1,35}$" },
+            "level": { "type": "integer", "minimum": 1, "maximum": 4 }
+          }
+        },
+        "content": { "type": "array", "items": { "$ref": "#/$defs/inlineNode" } }
+      }
+    },
+    "paragraph": {
+      "type": "object", "additionalProperties": false,
+      "required": ["type", "content"],
+      "properties": {
+        "type": { "const": "paragraph" },
+        "content": { "type": "array", "items": { "$ref": "#/$defs/inlineNode" } }
+      }
+    },
+    "figure": {
+      "type": "object", "additionalProperties": false,
+      "required": ["type", "attrs"],
+      "properties": {
+        "type": { "const": "figure" },
+        "attrs": {
+          "type": "object", "additionalProperties": false,
+          "required": ["id", "assetId", "caption"],
+          "properties": {
+            "id": { "type": "string", "pattern": "^fig_[A-Za-z0-9_]{1,35}$" },
+            "assetId": { "type": "string", "minLength": 1 },
+            "caption": { "type": "string", "minLength": 1 }
+          }
+        }
+      }
+    },
+    "table": {
+      "type": "object", "additionalProperties": false,
+      "required": ["type", "attrs", "content"],
+      "properties": {
+        "type": { "const": "table" },
+        "attrs": {
+          "type": "object", "additionalProperties": false,
+          "required": ["id", "caption"],
+          "properties": {
+            "id": { "type": "string", "pattern": "^tbl_[A-Za-z0-9_]{1,35}$" },
+            "caption": { "type": "string", "minLength": 1 }
+          }
+        },
+        "content": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/tableRow" } }
+      }
+    },
+    "tableRow": {
+      "type": "object", "additionalProperties": false,
+      "required": ["type", "content"],
+      "properties": {
+        "type": { "const": "tableRow" },
+        "content": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/tableCell" } }
+      }
+    },
+    "tableCell": {
+      "type": "object", "additionalProperties": false,
+      "required": ["type", "content"],
+      "properties": {
+        "type": { "const": "tableCell" },
+        "attrs": {
+          "type": "object", "additionalProperties": false,
+          "properties": {
+            "colspan": { "type": "integer", "minimum": 1 },
+            "rowspan": { "type": "integer", "minimum": 1 },
+            "textAlign": { "enum": ["left", "center", "right"] }
+          }
+        },
+        "content": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/paragraph" } }
+      }
+    },
+    "inlineNode": {
+      "oneOf": [
+        {
+          "type": "object", "additionalProperties": false,
+          "required": ["type", "text"],
+          "properties": { "type": { "const": "text" }, "text": { "type": "string" } }
+        },
+        {
+          "type": "object", "additionalProperties": false,
+          "required": ["type", "attrs"],
+          "properties": {
+            "type": { "const": "crossReference" },
+            "attrs": {
+              "type": "object", "additionalProperties": false,
+              "required": ["targetId", "display"],
+              "properties": {
+                "targetId": { "type": "string", "minLength": 1 },
+                "display": { "enum": ["label", "page"] }
+              }
+            }
+          }
+        },
+        {
+          "type": "object", "additionalProperties": false,
+          "required": ["type", "attrs"],
+          "properties": {
+            "type": { "const": "citation" },
+            "attrs": {
+              "type": "object", "additionalProperties": false,
+              "required": ["referenceId"],
+              "properties": { "referenceId": { "type": "string", "pattern": "^ref_[A-Za-z0-9_]{1,35}$" } }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

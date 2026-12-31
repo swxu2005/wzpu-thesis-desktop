@@ -1,0 +1,56 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "毕业设计文档编辑器",
+  "mainBinaryName": "wzpu-thesis-desktop",
+  "version": "0.1.0",
+  "identifier": "cn.edu.wzpt.thesis.desktop",
+  "build": {
+    "beforeDevCommand": {
+      "script": "npm run dev",
+      "cwd": "../frontend"
+    },
+    "devUrl": "http://localhost:1420",
+    "beforeBuildCommand": {
+      "script": "npm run build",
+      "cwd": "../frontend"
+    },
+    "frontendDist": "../frontend/dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "毕业设计文档编辑器",
+        "width": 1360,
+        "height": 860,
+        "minWidth": 1100,
+        "minHeight": 700,
+        "resizable": true
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' thesis-asset: http://thesis-asset.localhost data: blob:; font-src 'self' data:; connect-src ipc: http://ipc.localhost;"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "resources": {
+      "../resources/config": "config",
+      "../resources/templates": "templates",
+      "../resources/runtime": "runtime"
+    },
+    "windows": {
+      "nsis": {
+        "languages": ["SimpChinese"]
+      }
+    }
+  }
+}

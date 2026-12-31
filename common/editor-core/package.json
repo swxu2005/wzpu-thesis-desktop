@@ -1,0 +1,20 @@
+{
+  "name": "@wzpt/editor-core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./document-model": "./src/document-model.mjs",
+    "./document-checks": "./src/document-checks.mjs",
+    "./formula-converter": "./src/formula-converter.mjs",
+    "./reference-parser": "./src/reference-parser.mjs",
+    "./text-checks": "./src/text-checks.mjs"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "katex": "0.18.4",
+    "mathml2omml": "^0.5.0"
+  }
+}
