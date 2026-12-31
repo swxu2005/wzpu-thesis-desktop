@@ -22,12 +22,21 @@ export function thesisAssetUrl(assetId) {
     : `thesis-asset://localhost/${value}`;
 }
 
-export function sanitizeFileName(title) {
-  const cleaned = String(title || "未命名毕业设计")
+export function sanitizeFileName(name) {
+  const cleaned = String(name || "未命名毕业设计")
     .trim()
     .replace(/[\\/:*?"<>|\x00-\x1F]+/g, "_")
     .replace(/\.+$/, "");
   return cleaned || "未命名毕业设计";
+}
+
+export function formatExportFileName(metadata) {
+  const title = String(metadata?.title || "").trim() || "未命名毕业设计";
+  const authors = (metadata?.students || [])
+    .map(item => String(item?.name || "").trim())
+    .filter(Boolean);
+  const raw = authors.length ? `${title}-${authors.join("、")}` : title;
+  return sanitizeFileName(raw);
 }
 
 export function getAppInfo() {
@@ -131,10 +140,10 @@ export async function pickTemplateDocxFile() {
   return typeof selected === "string" ? selected : null;
 }
 
-export async function pickExportDocxPath(title) {
+export async function pickExportDocxPath(metadata) {
   const selected = await save({
     title: "导出 Word 文档",
-    defaultPath: `${sanitizeFileName(title)}.docx`,
+    defaultPath: `${formatExportFileName(metadata)}.docx`,
     filters: [{ name: "Word 文档", extensions: ["docx"] }]
   });
   return typeof selected === "string" ? selected : null;

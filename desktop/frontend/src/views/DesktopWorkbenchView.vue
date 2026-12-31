@@ -448,7 +448,7 @@ async function handleExportDocx() {
   if (exporting.value) return;
   try {
     if (dirty.value && !(await save(true))) return;
-    const outputPath = await pickExportDocxPath(workingDocument.value?.metadata?.title);
+    const outputPath = await pickExportDocxPath(workingDocument.value?.metadata);
     if (!outputPath) return;
 
     exporting.value = true;
