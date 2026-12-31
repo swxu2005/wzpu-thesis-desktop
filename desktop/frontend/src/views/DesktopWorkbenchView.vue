@@ -541,8 +541,10 @@ onMounted(async () => {
     const appWindow = currentAppWindow();
     unlistenClose = await appWindow.onCloseRequested(async event => {
       if (closingConfirmed || !dirty.value) return;
-      event.preventDefault();
-      if (closeDialogActive) return;
+      if (closeDialogActive) {
+        event.preventDefault();
+        return;
+      }
       closeDialogActive = true;
       try {
         await ElMessageBox.confirm("当前论文有未保存修改，退出前是否保存？", "退出应用", {
@@ -554,14 +556,16 @@ onMounted(async () => {
         const saved = await save(true);
         if (saved) {
           closingConfirmed = true;
-          await appWindow.close();
+        } else {
+          event.preventDefault();
         }
       } catch (action) {
         if (action === "cancel") {
           clearLocalDraft();
           dirty.value = false;
           closingConfirmed = true;
-          await appWindow.close();
+        } else {
+          event.preventDefault();
         }
       } finally {
         closeDialogActive = false;
